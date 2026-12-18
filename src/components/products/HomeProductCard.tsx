@@ -1,0 +1,65 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { ShoppingCart, Star } from 'lucide-react';
+import type { Product } from '@/types';
+import { FEATURED_PRODUCT_RATINGS, cleanImageUrl, inr, localProductImage, parsePrice, parseWeights, productHref, stitchProductImage } from '@/lib/utils';
+import { useCart } from '@/context/CartContext';
+import { useToast } from '@/context/ToastContext';
+
+export default function HomeProductCard({ product }: { product: Product }) {
+  const weight = parseWeights(product.weight)[0] || '100g';
+  const initialImage = stitchProductImage(product.product_name) || cleanImageUrl(product.image_url, product.product_name);
+  const [imageSrc, setImageSrc] = useState(initialImage);
+  const { addItem } = useCart();
+  const { showToast } = useToast();
+  const rating = FEATURED_PRODUCT_RATINGS[product.product_name] || { rating: 4.8, reviewsCount: 0 };
+
+  function addToCart() {
+    addItem(product, weight);
+    showToast(`${product.product_name} (${weight}) added to cart`);
+  }
+
+  return (
+    <article className="flex h-full flex-col justify-between gap-gutter-md rounded-md border border-outline-variant bg-surface p-gutter-md shadow-sm transition-transform duration-surface-enter hover:-translate-y-1 hover:shadow-md">
+      <Link href={productHref(product)} className="block aspect-square overflow-hidden rounded bg-surface-container-low">
+        <img
+          src={imageSrc}
+          alt={product.product_name}
+          loading="lazy"
+          onError={() => setImageSrc(localProductImage(product.product_name))}
+          className="h-full w-full object-cover transition-transform duration-surface-enter hover:scale-105"
+        />
+      </Link>
+      <div className="flex flex-col items-center gap-gutter-xs text-center">
+        <h3 className="font-title text-title-lg text-on-surface">{product.product_name}</h3>
+        <div className="flex items-center gap-1 font-label text-label-sm text-primary">
+          <Star className="h-5 w-5 fill-primary text-primary" aria-hidden="true" />
+          <span className="font-semibold tabular-nums text-on-surface">{rating.rating}</span>
+          {rating.reviewsCount > 0 && <span className="text-on-surface-variant">({rating.reviewsCount})</span>}
+        </div>
+        <p className="font-label text-label-sm text-on-surface-variant">{weight}</p>
+        <div className="flex items-baseline gap-gutter-sm tabular-nums">
+          <span className="font-title text-title-lg text-primary">{inr(parsePrice(product.price))}</span>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-gutter-sm">
+        <Link
+          href={productHref(product)}
+          className="rounded-full border border-on-surface px-3 py-2.5 text-center font-label text-label-sm text-on-surface transition-colors hover:bg-surface-container-low"
+        >
+          View Product
+        </Link>
+        <button
+          type="button"
+          onClick={addToCart}
+          className="inline-flex items-center justify-center gap-1 rounded-full bg-primary px-3 py-2.5 font-label text-label-sm text-on-primary transition-colors hover:bg-primary-deep"
+        >
+          <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+          <span>Add to Cart</span>
+        </button>
+      </div>
+    </article>
+  );
+}
