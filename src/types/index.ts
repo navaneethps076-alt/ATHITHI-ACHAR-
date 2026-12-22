@@ -8,6 +8,12 @@ export interface Product {
   image_url: string;
 }
 
+export interface Category {
+  category_id: string;
+  category_name: string;
+  product_count?: number;
+}
+
 export interface Order {
   order_id: string;
   product_id: string | number;

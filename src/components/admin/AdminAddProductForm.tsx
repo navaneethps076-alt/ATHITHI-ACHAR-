@@ -14,13 +14,21 @@ function errorMessage(error?: string): string {
   return '';
 }
 
-export default function AdminAddProductForm({ error }: { error?: string }) {
+export default function AdminAddProductForm({ error, categories = [] }: { error?: string; categories?: string[] }) {
+  const savedCategories = Array.from(new Set(categories.filter(Boolean)));
+  const categoryOptions = savedCategories.length ? savedCategories : ['Vegetarian', 'Non-Vegetarian', 'Sweet & Tangy'];
   const [productName, setProductName] = useState('');
-  const [category, setCategory] = useState('Vegetarian');
+  const [category, setCategory] = useState(categoryOptions.includes('Vegetarian') ? 'Vegetarian' : categoryOptions[0] || '');
   const [weight, setWeight] = useState('250g,500g,1kg');
-  const [price, setPrice] = useState('');
+  const [weightPrices, setWeightPrices] = useState<Record<string, string>>({});
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('/images/mango-pickle.png');
+
+  const weightOptions = Array.from(new Set(weight.split(',').map((item) => item.trim()).filter(Boolean)));
+  const weightPriceOptions = weightOptions.map((item) => ({ weight: item, price: weightPrices[item] || '' }));
+  const encodedWeight = weightPriceOptions.map((item) => `${item.weight}=${item.price}`).join(',');
+  const previewPrice = weightPriceOptions.find((item) => item.price.trim() !== '')?.price || '0';
+  const hasInvalidWeightPrice = weightPriceOptions.length === 0 || weightPriceOptions.some((item) => item.price.trim() === '' || !Number.isFinite(Number(item.price)) || Number(item.price) < 0);
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -71,15 +79,12 @@ export default function AdminAddProductForm({ error }: { error?: string }) {
                 onChange={(event) => setCategory(event.target.value)}
                 className="rounded border border-outline-variant px-4 py-2.5 font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
               >
-                <option value="Vegetarian">Vegetarian</option>
-                <option value="Non-Vegetarian">Non-Vegetarian</option>
-                <option value="Sweet &amp; Tangy">Sweet &amp; Tangy</option>
+                {categoryOptions.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-label text-label-lg">Weight Options</span>
               <input
-                name="weight"
                 value={weight}
                 onChange={(event) => setWeight(event.target.value)}
                 placeholder="250g,500g,1kg"
@@ -87,18 +92,30 @@ export default function AdminAddProductForm({ error }: { error?: string }) {
                 required
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 sm:col-span-2">
               <span className="font-label text-label-lg">Selling Price (₹)</span>
-              <input
-                type="number"
-                name="price"
-                min="1"
-                value={price}
-                onChange={(event) => setPrice(event.target.value)}
-                className="rounded border border-outline-variant px-4 py-2.5 font-body text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"
-                required
-              />
-            </label>
+              <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+                {weightOptions.length === 0 && (
+                  <p className="font-body text-body-sm text-on-surface-variant">Enter weight options to set prices.</p>
+                )}
+                {weightOptions.map((item) => (
+                  <label key={item} className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-on-surface-variant">{item} Price (₹)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={weightPrices[item] || ''}
+                      onChange={(event) => setWeightPrices((current) => ({ ...current, [item]: event.target.value }))}
+                      className="rounded border border-outline-variant px-4 py-2.5 font-body text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"
+                      required
+                    />
+                  </label>
+                ))}
+              </div>
+              <input type="hidden" name="weight" value={encodedWeight} />
+              <input type="hidden" name="price" value={previewPrice} />
+            </div>
             <label className="flex flex-col gap-1">
               <span className="font-label text-label-lg">Image URL</span>
               <input
@@ -147,10 +164,10 @@ export default function AdminAddProductForm({ error }: { error?: string }) {
             </div>
             <div className="mt-gutter-md flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-brand-black px-3 py-1 font-label text-label-sm text-on-brand-black">{category}</span>
-              <span className="rounded-full bg-primary-container px-3 py-1 font-label text-label-sm text-on-primary-container">{weight}</span>
+              <span className="rounded-full bg-primary-container px-3 py-1 font-label text-label-sm text-on-primary-container">{weightOptions.join(', ') || weight}</span>
             </div>
             <p className="mt-2 font-title text-title-md">{productName || 'New pickle variety'}</p>
-            <p className="font-label text-label-lg text-primary tabular-nums">₹{price || '0'}</p>
+            <p className="font-label text-label-lg text-primary tabular-nums">₹{previewPrice}</p>
           </div>
           <button
             type="submit"

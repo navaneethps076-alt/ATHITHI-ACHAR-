@@ -7,17 +7,22 @@ import ProductCard from '@/components/products/ProductCard';
 
 export default function ShopClient({
   products,
+  savedCategories = [],
   initialQuery,
   initialCategory,
 }: {
   products: Product[];
+  savedCategories?: string[];
   initialQuery: string;
   initialCategory: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
 
-  const categories = useMemo(() => Array.from(new Set(products.map((p) => p.category).filter(Boolean))).sort(), [products]);
+  const categories = useMemo(
+    () => Array.from(new Set([...savedCategories, ...products.map((p) => p.category)].filter(Boolean))).sort(),
+    [products, savedCategories],
+  );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return products.filter((product) => {

@@ -4,16 +4,17 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight, ShoppingCart } from 'lucide-react';
 import type { Product } from '@/types';
-import { inr, localProductImage, parsePrice, parseWeights, productHref } from '@/lib/utils';
+import { inr, localProductImage, parseWeightOptions, productHref } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 
 export default function ProductCard({ product }: { product: Product }) {
-  const weights = parseWeights(product.weight);
-  const [selectedWeight, setSelectedWeight] = useState(weights[0] || '100g');
+  const weightOptions = parseWeightOptions(product.weight, product.price);
+  const [selectedWeight, setSelectedWeight] = useState(weightOptions[0]?.weight || '100g');
   const [imageSrc, setImageSrc] = useState(product.image_url || localProductImage(product.product_name));
   const { addItem } = useCart();
   const { showToast } = useToast();
+  const selectedPrice = weightOptions.find((option) => option.weight === selectedWeight)?.price ?? (weightOptions[0]?.price || 0);
 
   function handleAdd() {
     addItem(product, selectedWeight);
@@ -44,15 +45,15 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
-          <span className="font-headline text-title-lg text-primary">{inr(parsePrice(product.price))}</span>
+          <span className="font-headline text-title-lg text-primary">{inr(selectedPrice)}</span>
           <select
             value={selectedWeight}
             onChange={(event) => setSelectedWeight(event.target.value)}
             aria-label={`Select weight for ${product.product_name}`}
             className="max-w-[7.5rem] rounded border border-outline-variant bg-surface px-2 py-1.5 font-label text-label-md text-on-surface"
           >
-            {weights.map((weight) => (
-              <option key={weight} value={weight}>{weight}</option>
+            {weightOptions.map((option) => (
+              <option key={option.weight} value={option.weight}>{option.weight}</option>
             ))}
           </select>
         </div>

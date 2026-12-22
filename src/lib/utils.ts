@@ -51,11 +51,63 @@ export function inr(amount: number): string {
   return `₹${amount}`;
 }
 
-export function parseWeights(weight: string): string[] {
-  return String(weight || '')
+export type WeightPriceOption = { weight: string; price: number };
+
+function parseWeightToken(token: string): { weight: string; price: number | null } | null {
+  const raw = String(token || '').trim();
+  if (!raw) return null;
+  const match = raw.match(/^(.+?)(?:\s*[:=]\s*|\s+)(\d+(?:\.\d+)?)\s*$/);
+  if (match) {
+    const weight = match[1].trim();
+    const price = Number(match[2]);
+    if (weight && Number.isFinite(price)) return { weight, price };
+  }
+  return { weight: raw, price: null };
+}
+
+function parsePriceList(value: string | number | undefined): number[] {
+  if (typeof value === 'number') return Number.isFinite(value) ? [value] : [];
+  const raw = String(value || '').trim();
+  if (!raw) return [];
+  const matches = raw.match(/\d+(?:\.\d+)?/g);
+  if (!matches) return [];
+  return matches.map((item) => Number(item)).filter((item) => Number.isFinite(item));
+}
+
+export function parseWeightOptions(weight: string, fallbackPrice?: string | number): WeightPriceOption[] {
+  const tokens = String(weight || '')
     .split(',')
-    .map((w) => w.trim())
-    .filter(Boolean);
+    .map((token) => parseWeightToken(token))
+    .filter((item): item is { weight: string; price: number | null } => Boolean(item?.weight));
+
+  const explicitPrices = tokens.every((item) => item.price !== null);
+  const prices = parsePriceList(fallbackPrice);
+  const fallback = prices[0] ?? 0;
+
+  return tokens.map((item, index) => ({
+    weight: item.weight,
+    price: item.price ?? prices[index] ?? (explicitPrices ? fallback : fallback),
+  }));
+}
+
+export function parseWeights(weight: string): string[] {
+  return parseWeightOptions(weight).map((item) => item.weight);
+}
+
+export function getProductPriceForWeight(product: Pick<Product, 'weight' | 'price'>, selectedWeight?: string): number {
+  const options = parseWeightOptions(product.weight, product.price);
+  if (!options.length) return parsePrice(product.price);
+  if (selectedWeight) {
+    const match = options.find((item) => item.weight === selectedWeight);
+    if (match) return match.price;
+  }
+  return options[0].price;
+}
+
+export function formatWeightOptions(options: WeightPriceOption[]): string {
+  return options
+    .map((item) => `${item.weight.trim()}=${Math.round(item.price * 100) / 100}`)
+    .join(',');
 }
 
 export function slugify(name: string): string {

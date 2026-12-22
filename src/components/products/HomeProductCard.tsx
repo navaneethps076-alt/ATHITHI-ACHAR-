@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ShoppingCart, Star } from 'lucide-react';
 import type { Product } from '@/types';
-import { FEATURED_PRODUCT_RATINGS, cleanImageUrl, inr, localProductImage, parsePrice, parseWeights, productHref, stitchProductImage } from '@/lib/utils';
+import { FEATURED_PRODUCT_RATINGS, cleanImageUrl, inr, localProductImage, parseWeightOptions, productHref, stitchProductImage } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 
 export default function HomeProductCard({ product }: { product: Product }) {
-  const weight = parseWeights(product.weight)[0] || '100g';
+  const weightOptions = parseWeightOptions(product.weight, product.price);
+  const weight = weightOptions[0]?.weight || '100g';
+  const price = weightOptions[0]?.price || 0;
   const initialImage = stitchProductImage(product.product_name) || cleanImageUrl(product.image_url, product.product_name);
   const [imageSrc, setImageSrc] = useState(initialImage);
   const { addItem } = useCart();
@@ -41,7 +43,7 @@ export default function HomeProductCard({ product }: { product: Product }) {
         </div>
         <p className="font-label text-label-sm text-on-surface-variant">{weight}</p>
         <div className="flex items-baseline gap-gutter-sm tabular-nums">
-          <span className="font-title text-title-lg text-primary">{inr(parsePrice(product.price))}</span>
+          <span className="font-title text-title-lg text-primary">{inr(price)}</span>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-gutter-sm">
