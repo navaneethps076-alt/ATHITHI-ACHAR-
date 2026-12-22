@@ -3,6 +3,7 @@ import ProductsManager from '@/components/admin/ProductsManager';
 import { AdminNotice, AdminPageHeader, AdminStatCard } from '@/components/admin/AdminUI';
 import { requireAdmin } from '@/lib/admin-auth';
 import { fetchProductsFromBackend } from '@/lib/api';
+import { fetchCategoriesFromBackend } from '@/lib/category-api';
 import type { Product } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -15,13 +16,14 @@ export default async function AdminProductsPage({
   await requireAdmin();
   const params = await searchParams;
 
-  let products = [];
+  let products: Product[] = [];
   let loadError = '';
   try {
     products = await fetchProductsFromBackend();
   } catch {
     loadError = 'Products could not be loaded from the backend.';
   }
+  const categories = await fetchCategoriesFromBackend().catch(() => []);
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -42,7 +44,7 @@ export default async function AdminProductsPage({
         <AdminStatCard label="Jars in Stock" value="Not tracked" icon={ShoppingBasket} />
       </div>
 
-      <ProductsManager products={products} />
+      <ProductsManager products={products} categories={categories.map((category) => category.category_name)} />
     </div>
   );
 }

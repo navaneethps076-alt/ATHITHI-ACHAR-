@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
-import { Menu, Search, ShoppingCart, X } from 'lucide-react';
+import { Menu, Search, ShieldCheck, ShoppingCart, X } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import MobileNavigation from './MobileNavigation';
 
@@ -101,6 +101,14 @@ export default function Header() {
             <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 font-label text-label-sm tabular-nums text-on-primary">
               {hydrated ? count : 0}
             </span>
+          </Link>
+          <Link
+            href="/admin/login"
+            aria-label="Admin Login"
+            title="Admin Login"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-on-brand-black transition-colors duration-state-change hover:bg-dark-surface sm:h-10 sm:w-10"
+          >
+            <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           </Link>
           <button
             type="button"

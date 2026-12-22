@@ -4,6 +4,7 @@ import type {
   LookupOrderPayload,
   LookupOrderResult,
   Order,
+  Category,
   OrderConfirmation,
   PlaceOrderPayload,
   Product,
@@ -128,6 +129,28 @@ export async function submitProductToBackend(product: {
   return String(data.product_id);
 }
 
+export async function updateProductInBackend(product: {
+  product_id: string;
+  product_name: string;
+  category: string;
+  description: string;
+  weight: string;
+  price: number;
+  image_url: string;
+}): Promise<string> {
+  const data = (await appsScriptPost({ action: 'updateProduct', ...product })) as { product_id?: string } | undefined;
+  const productId = String(data?.product_id || product.product_id).trim();
+  if (!productId) throw new Error('Product update was not confirmed by the backend.');
+  return productId;
+}
+
+export async function deleteProductInBackend(product_id: string): Promise<string> {
+  const data = (await appsScriptPost({ action: 'deleteProduct', product_id })) as { product_id?: string } | undefined;
+  const productId = String(data?.product_id || product_id).trim();
+  if (!productId) throw new Error('Product deletion was not confirmed by the backend.');
+  return productId;
+}
+
 export async function lookupOrderInBackend(payload: LookupOrderPayload): Promise<LookupOrderResult[]> {
   const orderId = payload.order_id.trim().toLowerCase();
   const phone = payload.phone.trim();
@@ -182,7 +205,9 @@ const CLIENT_ENDPOINTS = {
   products: '/api/products',
   reviews: '/api/reviews',
   orders: '/api/orders',
+  categories: '/api/categories',
   adminProducts: '/api/admin/products',
+  adminCategories: '/api/admin/categories',
 };
 
 async function clientRequest<T>(url: string, init?: RequestInit): Promise<T> {
@@ -200,6 +225,7 @@ async function clientRequest<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const clientApi = {
   getProducts: () => clientRequest<Product[]>(CLIENT_ENDPOINTS.products),
+  getCategories: () => clientRequest<Category[]>(CLIENT_ENDPOINTS.categories),
   getReviews: () => clientRequest<Review[]>(CLIENT_ENDPOINTS.reviews),
   addReview: (review: { customer_name: string; product_name: string; rating: number; review: string }) =>
     clientRequest<{ review_id: string }>(CLIENT_ENDPOINTS.reviews, {
@@ -213,10 +239,34 @@ export const clientApi = {
     }),
   lookupOrder: (payload: LookupOrderPayload) =>
     clientRequest<LookupOrderResult[]>(`${CLIENT_ENDPOINTS.orders}?order_id=${encodeURIComponent(payload.order_id)}&phone=${encodeURIComponent(payload.phone)}`),
-  addProduct: (product: { product_name: string; category: string; description: string; weight: string; price: number; image_url: string }, password?: string) =>
+  addProduct: (product: { product_name: string; category: string; description: string; weight: string; price: number; image_url: string }) =>
     clientRequest<{ product_id: string }>(CLIENT_ENDPOINTS.adminProducts, {
       method: 'POST',
-      headers: password ? { 'x-admin-password': password } : undefined,
       body: JSON.stringify(product),
+    }),
+  updateProduct: (product: { product_id: string; product_name: string; category: string; description: string; weight: string; price: number; image_url: string }) =>
+    clientRequest<{ product_id: string }>(CLIENT_ENDPOINTS.adminProducts, {
+      method: 'PATCH',
+      body: JSON.stringify(product),
+    }),
+  deleteProduct: (product_id: string) =>
+    clientRequest<{ product_id: string }>(CLIENT_ENDPOINTS.adminProducts, {
+      method: 'DELETE',
+      body: JSON.stringify({ product_id }),
+    }),
+  addCategory: (category_name: string) =>
+    clientRequest<Category>(CLIENT_ENDPOINTS.adminCategories, {
+      method: 'POST',
+      body: JSON.stringify({ category_name }),
+    }),
+  updateCategory: (category_id: string, category_name: string) =>
+    clientRequest<Category>(CLIENT_ENDPOINTS.adminCategories, {
+      method: 'PATCH',
+      body: JSON.stringify({ category_id, category_name }),
+    }),
+  deleteCategory: (category_id: string) =>
+    clientRequest<Category>(CLIENT_ENDPOINTS.adminCategories, {
+      method: 'DELETE',
+      body: JSON.stringify({ category_id }),
     }),
 };

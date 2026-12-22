@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { Clock, Mail, MapPin, MessageSquareText, Phone, Send } from 'lucide-react';
+import WhatsAppButton, { WhatsAppIcon, WHATSAPP_DIRECT_LINK, WHATSAPP_NUMBER } from '@/components/WhatsAppButton';
 import { useToast } from '@/context/ToastContext';
 import { isRequired, isValidEmail, isValidPhone } from '@/lib/validations';
 
@@ -52,6 +53,27 @@ export default function ContactPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+          <div id="whatsapp-contact" className="rounded-lg border border-outline-variant bg-surface p-gutter-lg">
+            <h2 className="mb-gutter-md font-headline text-title-lg">WhatsApp</h2>
+            <div className="flex gap-gutter-sm">
+              <WhatsAppIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#25D366]" />
+              <div className="min-w-0">
+                <p className="font-label text-label-md uppercase tracking-wider text-outline">WhatsApp</p>
+                <p className="font-body text-body-md">{WHATSAPP_NUMBER}</p>
+                <a
+                  href={WHATSAPP_DIRECT_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="break-all font-body text-body-sm text-primary hover:underline"
+                >
+                  {WHATSAPP_DIRECT_LINK}
+                </a>
+                <div className="mt-gutter-md">
+                  <WhatsAppButton variant="inline" />
+                </div>
+              </div>
             </div>
           </div>
           <div className="rounded-lg bg-primary-container p-gutter-lg">

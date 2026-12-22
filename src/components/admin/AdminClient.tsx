@@ -38,7 +38,7 @@ export default function AdminClient({ error }: { error?: string }) {
         <button type="submit" className="mt-gutter-lg w-full rounded-full bg-primary px-6 py-3 font-label text-label-lg text-on-primary hover:bg-primary-deep">
           Login to Admin Dashboard
         </button>
-        <p className="mt-gutter-md text-center font-body text-body-sm text-outline">The password is checked on the server and is never embedded in browser JavaScript.</p>
+        <p className="mt-gutter-md text-center font-body text-body-sm text-outline">The password is verified securely on the server.</p>
       </form>
     </div>
   );

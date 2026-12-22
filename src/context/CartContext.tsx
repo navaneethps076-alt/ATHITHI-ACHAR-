@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { CartItem, Product } from '@/types';
-import { DELIVERY_CHARGE, FREE_DELIVERY_THRESHOLD, parsePrice } from '@/lib/utils';
+import { DELIVERY_CHARGE, FREE_DELIVERY_THRESHOLD, getProductPriceForWeight } from '@/lib/utils';
 
 const STORAGE_KEY = 'athithi_cart';
 
@@ -74,7 +74,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         name: product.product_name,
         image: product.image_url,
         weight,
-        price: parsePrice(product.price),
+        price: getProductPriceForWeight(product, weight),
         qty: quantity,
       });
     },

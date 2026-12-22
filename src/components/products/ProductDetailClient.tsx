@@ -5,22 +5,23 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus, ShoppingCart, Truck } from 'lucide-react';
 import type { Product } from '@/types';
-import { inr, localProductImage, parsePrice, parseWeights } from '@/lib/utils';
+import { inr, localProductImage, parseWeightOptions } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 
 export default function ProductDetailClient({ product }: { product: Product }) {
-  const weights = parseWeights(product.weight);
-  const [selectedWeight, setSelectedWeight] = useState(weights[0] || '100g');
+  const weightOptions = parseWeightOptions(product.weight, product.price);
+  const [selectedWeight, setSelectedWeight] = useState(weightOptions[0]?.weight || '100g');
   const [quantity, setQuantity] = useState(1);
   const [imageSrc, setImageSrc] = useState(product.image_url || localProductImage(product.product_name));
   const { addItem } = useCart();
   const { showToast } = useToast();
   const router = useRouter();
+  const selectedPrice = weightOptions.find((option) => option.weight === selectedWeight)?.price ?? (weightOptions[0]?.price || 0);
 
   function addToCart(goToCheckout = false) {
     addItem(product, selectedWeight, quantity);
-    showToast(`${product.product_name} added to cart`);
+    showToast(`${product.product_name} (${selectedWeight}) added to cart`);
     if (goToCheckout) router.push('/checkout');
   }
 
@@ -48,8 +49,8 @@ export default function ProductDetailClient({ product }: { product: Product }) {
           </div>
           <h1 id="pd-name" className="font-headline text-headline-xl text-brand-black">{product.product_name}</h1>
           <p className="font-body text-body-lg leading-relaxed text-on-surface-variant">{product.description}</p>
-          <p className="font-headline text-display-sm text-primary">{inr(parsePrice(product.price))}</p>
-          <p className="font-label text-label-sm uppercase tracking-wider text-outline">Single price across all available weights</p>
+          <p className="font-headline text-[33px] leading-[39px] text-primary sm:text-[42px] sm:leading-[49px]">{inr(selectedPrice)}</p>
+          <p className="font-label text-label-sm uppercase tracking-wider text-outline">Price shown for selected weight</p>
 
           <div className="mt-gutter-sm flex flex-wrap items-end gap-gutter-lg">
             <label className="flex flex-col gap-gutter-xs">
@@ -59,7 +60,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 onChange={(event) => setSelectedWeight(event.target.value)}
                 className="rounded border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md"
               >
-                {weights.map((weight) => <option key={weight} value={weight}>{weight}</option>)}
+                {weightOptions.map((option) => <option key={option.weight} value={option.weight}>{option.weight}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-gutter-xs">

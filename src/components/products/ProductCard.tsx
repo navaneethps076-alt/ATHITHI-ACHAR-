@@ -2,18 +2,20 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowUpRight, ShoppingCart } from 'lucide-react';
+import { ArrowUpRight, Minus, Plus, ShoppingCart } from 'lucide-react';
 import type { Product } from '@/types';
-import { inr, localProductImage, parsePrice, parseWeights, productHref } from '@/lib/utils';
+import { inr, localProductImage, parseWeightOptions, productHref } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 
 export default function ProductCard({ product }: { product: Product }) {
-  const weights = parseWeights(product.weight);
-  const [selectedWeight, setSelectedWeight] = useState(weights[0] || '100g');
+  const weightOptions = parseWeightOptions(product.weight, product.price);
+  const [selectedWeight, setSelectedWeight] = useState(weightOptions[0]?.weight || '100g');
   const [imageSrc, setImageSrc] = useState(product.image_url || localProductImage(product.product_name));
-  const { addItem } = useCart();
+  const { addItem, items, updateQuantity } = useCart();
   const { showToast } = useToast();
+  const selectedPrice = weightOptions.find((option) => option.weight === selectedWeight)?.price ?? (weightOptions[0]?.price || 0);
+  const quantity = items.find((item) => item.id === product.product_id && item.weight === selectedWeight)?.qty ?? 0;
 
   function handleAdd() {
     addItem(product, selectedWeight);
@@ -44,26 +46,48 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
-          <span className="font-headline text-title-lg text-primary">{inr(parsePrice(product.price))}</span>
+          <span className="font-headline text-title-lg text-primary">{inr(selectedPrice)}</span>
           <select
             value={selectedWeight}
             onChange={(event) => setSelectedWeight(event.target.value)}
             aria-label={`Select weight for ${product.product_name}`}
             className="max-w-[7.5rem] rounded border border-outline-variant bg-surface px-2 py-1.5 font-label text-label-md text-on-surface"
           >
-            {weights.map((weight) => (
-              <option key={weight} value={weight}>{weight}</option>
+            {weightOptions.map((option) => (
+              <option key={option.weight} value={option.weight}>{option.weight}</option>
             ))}
           </select>
         </div>
         <div className="flex items-center gap-gutter-sm">
-          <button
-            type="button"
-            onClick={handleAdd}
-            className="flex flex-1 items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 font-label text-label-lg text-on-primary transition-colors hover:bg-primary-deep"
-          >
-            <ShoppingCart className="h-4 w-4" aria-hidden="true" /> Add to Cart
-          </button>
+          {quantity > 0 ? (
+            <div className="flex flex-1 items-center justify-between rounded border border-primary bg-primary px-2 py-1.5 text-on-primary">
+              <button
+                type="button"
+                onClick={() => updateQuantity(product.product_id, selectedWeight, quantity - 1)}
+                aria-label={`Decrease quantity of ${product.product_name}`}
+                className="flex h-8 w-8 items-center justify-center rounded transition-colors hover:bg-primary-deep"
+              >
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span className="min-w-8 text-center font-label text-label-lg tabular-nums">{quantity}</span>
+              <button
+                type="button"
+                onClick={() => updateQuantity(product.product_id, selectedWeight, quantity + 1)}
+                aria-label={`Increase quantity of ${product.product_name}`}
+                className="flex h-8 w-8 items-center justify-center rounded transition-colors hover:bg-primary-deep"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleAdd}
+              className="flex flex-1 items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 font-label text-label-lg text-on-primary transition-colors hover:bg-primary-deep"
+            >
+              <ShoppingCart className="h-4 w-4" aria-hidden="true" /> Add to Cart
+            </button>
+          )}
           <Link
             href={productHref(product)}
             aria-label={`View ${product.product_name}`}

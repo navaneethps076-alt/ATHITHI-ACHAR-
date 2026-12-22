@@ -6,8 +6,9 @@ import { CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { clientApi } from '@/lib/api';
 import { inr } from '@/lib/utils';
+import { buildOrderWhatsAppUrl } from '@/lib/whatsapp-order';
 import { isRequired, isValidPhone, isValidPin } from '@/lib/validations';
-import type { OrderConfirmation } from '@/types';
+import type { CartItem, OrderConfirmation } from '@/types';
 
 export default function CheckoutClient() {
   const { items, hydrated, subtotal, delivery, grandTotal, removeMany } = useCart();
@@ -23,6 +24,13 @@ export default function CheckoutClient() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
+  const [whatsAppUrl, setWhatsAppUrl] = useState('');
+  const [whatsAppOpened, setWhatsAppOpened] = useState(false);
+
+  function openWhatsApp(url: string) {
+    const popup = window.open(url, '_blank', 'noopener,noreferrer');
+    setWhatsAppOpened(Boolean(popup));
+  }
 
   function update(field: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -52,11 +60,30 @@ export default function CheckoutClient() {
         items: items.map((item) => ({ id: item.id, name: item.name, weight: item.weight, price: item.price, qty: item.qty })),
         ...form,
       });
-      setConfirmation(result);
       const confirmed = result.failed.length
         ? items.filter((item) => !result.failed.includes(`${item.name} (${item.weight})`))
         : items;
+      const confirmedSubtotal = confirmed.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const confirmedDelivery = confirmedSubtotal >= 999 ? 0 : 60;
+      const url = buildOrderWhatsAppUrl({
+        orderIds: result.order_ids,
+        orderDate: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        customerName: form.customer_name,
+        phone: form.phone,
+        deliveryAddress: form.delivery_address,
+        district: form.district,
+        state: form.state,
+        pinCode: form.pin_code,
+        items: confirmed.map((item) => ({ name: item.name, weight: item.weight, price: item.price, qty: item.qty })),
+        subtotal: confirmedSubtotal,
+        delivery: confirmedDelivery,
+        grandTotal: result.total,
+        paymentMethod: form.payment_method,
+      });
+      setWhatsAppUrl(url);
+      setConfirmation(result);
       if (confirmed.length) removeMany(confirmed.map((item) => ({ id: item.id, weight: item.weight })));
+      openWhatsApp(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to place your order. Please try again.');
     } finally {
@@ -88,8 +115,22 @@ export default function CheckoutClient() {
             </p>
           )}
           <p className="mt-gutter-md font-body text-body-sm text-outline">{confirmation.note}</p>
+          {!whatsAppOpened && whatsAppUrl && (
+            <p className="mt-gutter-md font-body text-body-sm text-on-surface-variant">
+              If WhatsApp did not open, use the button below to send your order details.
+            </p>
+          )}
           <div className="mt-gutter-lg flex flex-wrap justify-center gap-gutter-sm">
-            <Link href="/my-orders" className="rounded-full bg-primary px-6 py-3 font-label text-label-lg text-on-primary hover:bg-primary-deep">Track Your Order</Link>
+            {whatsAppUrl && (
+              <button
+                type="button"
+                onClick={() => openWhatsApp(whatsAppUrl)}
+                className="rounded-full bg-primary px-6 py-3 font-label text-label-lg text-on-primary hover:bg-primary-deep"
+              >
+                Send Order via WhatsApp
+              </button>
+            )}
+            <Link href="/my-orders" className="rounded-full border border-outline px-6 py-3 font-label text-label-lg text-on-surface hover:bg-surface">Track Your Order</Link>
             <Link href="/shop" className="rounded-full border border-outline px-6 py-3 font-label text-label-lg text-on-surface hover:bg-surface">Continue Shopping</Link>
           </div>
         </div>

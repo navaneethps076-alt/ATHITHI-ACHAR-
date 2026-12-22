@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import WhatsAppButton from '@/components/WhatsAppButton';
 import Footer from '@/components/layout/Footer';
 import Header from '@/components/layout/Header';
 
@@ -17,6 +18,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />
+      <WhatsAppButton />
     </div>
   );
 }
