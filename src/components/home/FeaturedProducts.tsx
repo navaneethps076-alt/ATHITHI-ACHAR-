@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { Product } from '@/types';
-import { FEATURED_PRODUCT_NAMES } from '@/lib/utils';
+import { FEATURED_PRODUCT_IDS } from '@/lib/utils';
 import HomeProductCard from '@/components/products/HomeProductCard';
 
 const leafPaths = (
@@ -29,7 +29,11 @@ function LeafSprig({ className }: { className: string }) {
 }
 
 export default function FeaturedProducts({ products }: { products: Product[] }) {
-  const featured = FEATURED_PRODUCT_NAMES.map((name) => products.find((p) => p.product_name === name)).filter((p): p is Product => Boolean(p));
+  const byId = FEATURED_PRODUCT_IDS.map((id) => products.find((p) => String(p.product_id).toLowerCase() === id.toLowerCase())).filter((p): p is Product => Boolean(p));
+  const byName = ['Garlic Pickle', 'Tender Mango Pickle', 'Beef Pickle', 'Mango Pickle']
+    .map((name) => products.find((p) => p.product_name.trim().toLowerCase() === name.toLowerCase()))
+    .filter((p): p is Product => Boolean(p));
+  const featured = (byId.length >= 4 ? byId : byName.length >= 4 ? byName : byId.length ? byId : byName);
   const list = (featured.length ? featured : products).slice(0, 4);
 
   return (

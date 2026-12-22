@@ -49,7 +49,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
           </div>
           <h1 id="pd-name" className="font-headline text-headline-xl text-brand-black">{product.product_name}</h1>
           <p className="font-body text-body-lg leading-relaxed text-on-surface-variant">{product.description}</p>
-          <p className="font-headline text-display-sm text-primary">{inr(selectedPrice)}</p>
+          <p className="font-headline text-[33px] leading-[39px] text-primary sm:text-[42px] sm:leading-[49px]">{inr(selectedPrice)}</p>
           <p className="font-label text-label-sm uppercase tracking-wider text-outline">Price shown for selected weight</p>
 
           <div className="mt-gutter-sm flex flex-wrap items-end gap-gutter-lg">

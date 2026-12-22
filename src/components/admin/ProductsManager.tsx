@@ -5,7 +5,7 @@ import { Pencil, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api';
 import { formatInr } from '@/lib/admin-data';
-import { parsePrice } from '@/lib/utils';
+import { getProductPriceForWeight, parseWeightOptions } from '@/lib/utils';
 import type { Product } from '@/types';
 import { AdminFilterPill, AdminNotice } from '@/components/admin/AdminUI';
 
@@ -16,29 +16,40 @@ type FormState = {
   weight: string;
   price: string;
   image_url: string;
+  weightPrices: Record<string, string>;
 };
 
 function toForm(product: Product): FormState {
+  const options = parseWeightOptions(product.weight, product.price);
+  const weightPrices = Object.fromEntries(options.map((option) => [option.weight, String(option.price)]));
   return {
     product_name: product.product_name,
     category: product.category,
     description: product.description,
-    weight: product.weight,
-    price: String(parsePrice(product.price) || ''),
+    weight: options.map((option) => option.weight).join(',') || product.weight,
+    price: String(getProductPriceForWeight(product) || ''),
     image_url: product.image_url,
+    weightPrices,
   };
 }
 
+function weightList(weight: string): string[] {
+  return Array.from(new Set(weight.split(',').map((item) => item.trim()).filter(Boolean)));
+}
+
+function buildWeightPriceOptions(form: FormState) {
+  return weightList(form.weight).map((item) => ({ weight: item, price: form.weightPrices[item] ?? '' }));
+}
+
 function isValid(form: FormState) {
-  const price = Number(form.price);
+  const options = buildWeightPriceOptions(form);
   return (
     form.product_name.trim().length >= 2 &&
     form.category.trim().length >= 2 &&
     form.description.trim().length >= 5 &&
-    form.weight.trim().length > 0 &&
     form.image_url.trim().length >= 5 &&
-    Number.isFinite(price) &&
-    price > 0
+    options.length > 0 &&
+    options.every((item) => item.price.trim() !== '' && Number.isFinite(Number(item.price)) && Number(item.price) >= 0)
   );
 }
 
@@ -52,6 +63,7 @@ export default function ProductsManager({ products, categories = [] }: { product
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Product | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -86,13 +98,14 @@ export default function ProductsManager({ products, categories = [] }: { product
     setSaving(true);
     setFeedback(null);
     try {
+      const options = buildWeightPriceOptions(form).map((item) => ({ weight: item.weight, price: Number(item.price) }));
       const payload = {
         product_id: editing.product_id,
         product_name: form.product_name.trim(),
         category: form.category.trim(),
         description: form.description.trim(),
-        weight: form.weight.trim(),
-        price: Number(form.price),
+        weight: options.map((item) => `${item.weight}=${item.price}`).join(','),
+        price: options[0]?.price ?? 0,
         image_url: form.image_url.trim(),
       };
       await clientApi.updateProduct(payload);
@@ -112,15 +125,17 @@ export default function ProductsManager({ products, categories = [] }: { product
     if (!confirming || deletingId) return;
     const target = confirming;
     setDeletingId(target.product_id);
+    setDeleteError('');
     setFeedback(null);
     try {
       await clientApi.deleteProduct(target.product_id);
       setItems((prev) => prev.filter((p) => p.product_id !== target.product_id));
       setConfirming(null);
+      setDeleteError('');
       setFeedback({ type: 'success', text: 'Product deleted successfully.' });
       router.refresh();
     } catch (error) {
-      setFeedback({ type: 'error', text: error instanceof Error ? error.message : 'Unable to delete product.' });
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete product.');
     } finally {
       setDeletingId(null);
     }
@@ -187,7 +202,7 @@ export default function ProductsManager({ products, categories = [] }: { product
                 </td>
                 <td className="px-gutter-md py-3 text-on-surface-variant">{product.category}</td>
                 <td className="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">{product.weight}</td>
-                <td className="px-gutter-md py-3 font-title text-title-md text-primary tabular-nums">{formatInr(parsePrice(product.price))}</td>
+                <td className="px-gutter-md py-3 font-title text-title-md text-primary tabular-nums">{formatInr(getProductPriceForWeight(product))}</td>
                 <td className="px-gutter-md py-3 font-mono text-mono-md text-on-surface-variant">{product.product_id}</td>
                 <td className="px-gutter-md py-3">
                   <div className="flex items-center gap-2">
@@ -202,7 +217,7 @@ export default function ProductsManager({ products, categories = [] }: { product
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setFeedback(null); setConfirming(product); }}
+                      onClick={() => { setFeedback(null); setDeleteError(''); setConfirming(product); }}
                       className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary"
                       aria-label={`Delete ${product.product_name}`}
                       title="Delete product"
@@ -272,16 +287,27 @@ export default function ProductsManager({ products, categories = [] }: { product
                   className="rounded border border-outline-variant px-4 py-2.5 font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </label>
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1 sm:col-span-2">
                 <span className="font-label text-label-lg">Selling Price (₹)</span>
-                <input
-                  type="number"
-                  min="1"
-                  value={form.price}
-                  onChange={(e) => setForm({ ...form, price: e.target.value })}
-                  className="rounded border border-outline-variant px-4 py-2.5 font-body text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"
-                />
-              </label>
+                <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+                  {buildWeightPriceOptions(form).length === 0 && (
+                    <p className="font-body text-body-sm text-on-surface-variant">Enter weight options to set prices.</p>
+                  )}
+                  {buildWeightPriceOptions(form).map((item) => (
+                    <label key={item.weight} className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm text-on-surface-variant">{item.weight} Price (₹)</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={item.price}
+                        onChange={(e) => setForm({ ...form, weightPrices: { ...form.weightPrices, [item.weight]: e.target.value } })}
+                        className="rounded border border-outline-variant px-4 py-2.5 font-body text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-lg">Image URL</span>
                 <input
@@ -331,10 +357,15 @@ export default function ProductsManager({ products, categories = [] }: { product
             <p className="mt-2 font-body text-body-md text-on-surface-variant">
               <span className="font-semibold text-on-surface">{confirming.product_name}</span> ({confirming.product_id}) will be removed from the catalog.
             </p>
+            {deleteError && (
+              <p role="alert" className="mt-gutter-md rounded border border-outline-variant bg-surface-container-low px-gutter-md py-3 font-body text-body-sm text-primary">
+                {deleteError}
+              </p>
+            )}
             <div className="mt-gutter-lg flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
-                onClick={() => { if (!deletingId) setConfirming(null); }}
+                onClick={() => { if (!deletingId) { setConfirming(null); setDeleteError(''); } }}
                 disabled={!!deletingId}
                 className="inline-flex items-center justify-center rounded-full border border-outline px-5 py-2.5 font-label text-label-md text-on-surface hover:bg-surface disabled:opacity-60"
               >

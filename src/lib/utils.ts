@@ -25,7 +25,7 @@ export function stitchProductImage(name: string): string | null {
   return LOCAL_PRODUCT_IMAGES[name.trim().toLowerCase()] || null;
 }
 
-export const FEATURED_PRODUCT_NAMES = ['Mango Pickle', 'Lemon Pickle', 'Garlic Pickle', 'Tender Mango Pickle'];
+export const FEATURED_PRODUCT_IDS = ['pr007', 'pr006', 'pr001', 'pr002'];
 
 export const FEATURED_PRODUCT_RATINGS: Record<string, { rating: number; reviewsCount: number }> = {
   'Mango Pickle': { rating: 4.8, reviewsCount: 1200 },
